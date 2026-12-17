@@ -158,7 +158,10 @@ Values that do not align with a pinpoint (e.g. `1024`) are silently upscaled to 
 ### Interactive inference
 
 ```bash
-uv run python infer_kobudo.py --lora-dir ./output/kobudo_lora/final
+uv run python infer_kobudo.py \
+  --model-revision <reviewed-commit> \
+  --trust-remote-code \
+  --lora-dir ./output/kobudo_lora/final
 ```
 
 ```bash
@@ -170,6 +173,8 @@ All arguments and their defaults:
 | Argument           | Default                                     | Description                    |
 | ------------------ | ------------------------------------------- | ------------------------------ |
 | `--base-model`     | `llava-hf/llava-onevision-qwen2-0.5b-ov-hf` | Base model ID or local path    |
+| `--model-revision` |                                                | Immutable commit hash for a remote model |
+| `--trust-remote-code` | `false`                                      | Explicitly allow reviewed model custom code |
 | `--lora-dir`       | `./output/kobudo_lora/final`                | Path to the saved LoRA adapter |
 | `--max-new-tokens` | `512`                                       | Maximum tokens to generate     |
 | `--temperature`    | `0.1`                                       | Sampling temperature           |

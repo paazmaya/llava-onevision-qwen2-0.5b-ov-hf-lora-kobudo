@@ -13,14 +13,33 @@ Usage:
 import os
 import argparse
 import logging
+import re
+from pathlib import Path
+from typing import Any
 
-import torch
-from PIL import Image
+FULL_MODEL_REVISION_PATTERN = re.compile(r"[0-9a-fA-F]{40}")
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
+
+
+def model_loading_options(
+    model_path: str, model_revision: str | None
+) -> dict[str, Any]:
+    """Require an immutable revision before resolving a remote model."""
+    if Path(model_path).exists():
+        return {"local_files_only": True}
+    if (
+        model_revision is None
+        or FULL_MODEL_REVISION_PATTERN.fullmatch(model_revision) is None
+    ):
+        raise ValueError(
+            "Remote model loading requires --model-revision with a full "
+            "40-character commit hash"
+        )
+    return {"revision": model_revision}
 
 
 def interactive_inference(
@@ -29,19 +48,29 @@ def interactive_inference(
     max_new_tokens: int,
     temperature: float,
     top_p: float,
-):
+    model_revision: str | None,
+    trust_remote_code: bool,
+) -> None:
+    import torch
     from peft import PeftModel
-    from transformers import LlavaOnevisionForConditionalGeneration, AutoProcessor
+    from PIL import Image
+    from transformers import AutoProcessor, LlavaOnevisionForConditionalGeneration
 
+    load_options = model_loading_options(base_model, model_revision)
     logger.info("Loading base model...")
     model = LlavaOnevisionForConditionalGeneration.from_pretrained(
         base_model,
-        trust_remote_code=True,
+        trust_remote_code=trust_remote_code,
         torch_dtype=torch.bfloat16,
         device_map="auto",
+        **load_options,
     )
 
-    processor = AutoProcessor.from_pretrained(base_model, trust_remote_code=True)
+    processor = AutoProcessor.from_pretrained(
+        base_model,
+        trust_remote_code=trust_remote_code,
+        **load_options,
+    )
 
     if os.path.exists(lora_dir):
         model = PeftModel.from_pretrained(model, lora_dir)
@@ -122,7 +151,7 @@ def interactive_inference(
             print(f"Error: {e}")
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(
         description="Interactive inference for Kobudo/Karate item recognition"
     )
@@ -137,6 +166,17 @@ def main():
         type=str,
         default="./output/kobudo_lora/final",
         help="Path to the saved LoRA adapter directory",
+    )
+    parser.add_argument(
+        "--model-revision",
+        type=str,
+        default=None,
+        help="Full 40-character commit hash required when --base-model is remote",
+    )
+    parser.add_argument(
+        "--trust-remote-code",
+        action="store_true",
+        help="Allow reviewed custom Python from the selected model revision",
     )
     parser.add_argument(
         "--max-new-tokens",
@@ -159,6 +199,8 @@ def main():
         max_new_tokens=args.max_new_tokens,
         temperature=args.temperature,
         top_p=args.top_p,
+        model_revision=args.model_revision,
+        trust_remote_code=args.trust_remote_code,
     )
 
 

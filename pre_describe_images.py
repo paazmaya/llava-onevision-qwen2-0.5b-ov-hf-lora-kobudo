@@ -136,15 +136,11 @@ def _describe_image_hf(model, processor, image_path: Path, max_tokens: int) -> s
             ],
         },
     ]
-    prompt = processor.apply_chat_template(
-        conversation, add_generation_prompt=True
-    )
-    inputs = processor(
-        images=image, text=prompt, return_tensors="pt"
-    ).to(model.device)
+    prompt = processor.apply_chat_template(conversation, add_generation_prompt=True)
+    inputs = processor(images=image, text=prompt, return_tensors="pt").to(model.device)
     output_ids = model.generate(**inputs, max_new_tokens=max_tokens)
     # Decode only the newly generated tokens
-    new_tokens = output_ids[0][inputs["input_ids"].shape[-1]:]
+    new_tokens = output_ids[0][inputs["input_ids"].shape[-1] :]
     return processor.decode(new_tokens, skip_special_tokens=True).strip()
 
 

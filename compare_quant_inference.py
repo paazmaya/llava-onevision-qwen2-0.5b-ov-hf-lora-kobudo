@@ -1,14 +1,4 @@
 import time
-import torch
-from PIL import Image
-from transformers import (
-    LlavaOnevisionForConditionalGeneration,
-    AutoProcessor,
-    BitsAndBytesConfig,
-)
-from peft import PeftModel
-from llama_cpp import Llama
-from llama_cpp.llama_chat_format import Qwen25VLChatHandler
 
 # ------------------------------------------------------------
 # Configuration
@@ -28,6 +18,15 @@ N_CTX = 2048  # context length
 # 1. Inference using transformers: 8-bit base + LoRA
 # ------------------------------------------------------------
 def run_transformers_quant(quant_type):
+    import torch
+    from PIL import Image
+    from peft import PeftModel
+    from transformers import (
+        AutoProcessor,
+        BitsAndBytesConfig,
+        LlavaOnevisionForConditionalGeneration,
+    )
+
     print(f"\n=== Testing {quant_type}-bit base + LoRA ===")
     if quant_type == 8:
         bnb_config = BitsAndBytesConfig(load_in_8bit=True)
@@ -73,6 +72,9 @@ def run_transformers_quant(quant_type):
 # 2. Inference using llama.cpp: 2-bit base + LoRA
 # ------------------------------------------------------------
 def run_llamacpp_2bit():
+    from llama_cpp import Llama
+    from llama_cpp.llama_chat_format import Qwen25VLChatHandler
+
     print("\n=== Testing 2-bit (Q2_K) base + LoRA via llama.cpp ===")
 
     # Create a chat handler that knows how to embed images for LLaVA
@@ -117,6 +119,8 @@ def run_llamacpp_2bit():
 # Main
 # ------------------------------------------------------------
 if __name__ == "__main__":
+    from PIL import Image
+
     # Ensure image exists
     Image.open(IMAGE_PATH)
 

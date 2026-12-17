@@ -143,10 +143,13 @@ def _describe_image_hf(model, processor, image_path: Path, max_tokens: int) -> s
     # MiniCPM-V 4.6 message format: {"type": "image"} without URL when passing
     # images directly to apply_chat_template.
     conversation = [
-        {"role": "user", "content": [
-            {"type": "image"},
-            {"type": "text", "text": f"{SYSTEM_PROMPT}\n\n{USER_PROMPT}"},
-        ]},
+        {
+            "role": "user",
+            "content": [
+                {"type": "image"},
+                {"type": "text", "text": f"{SYSTEM_PROMPT}\n\n{USER_PROMPT}"},
+            ],
+        },
     ]
 
     # downsample_mode must be passed to BOTH apply_chat_template and generate()
@@ -170,14 +173,16 @@ def _describe_image_hf(model, processor, image_path: Path, max_tokens: int) -> s
     )
     # Decode only newly generated tokens
     generated_ids_trimmed = [
-        out_ids[len(in_ids):]
+        out_ids[len(in_ids) :]
         for in_ids, out_ids in zip(inputs.input_ids, generated_ids)
     ]
-    return _strip_think(processor.batch_decode(
-        generated_ids_trimmed,
-        skip_special_tokens=True,
-        clean_up_tokenization_spaces=False,
-    )[0])
+    return _strip_think(
+        processor.batch_decode(
+            generated_ids_trimmed,
+            skip_special_tokens=True,
+            clean_up_tokenization_spaces=False,
+        )[0]
+    )
 
 
 def process_folder(
@@ -302,7 +307,9 @@ def main() -> None:
         from transformers import AutoModelForImageTextToText, AutoProcessor
 
         logger.info("Loading HuggingFace MiniCPM-V 4.6 model from: %s", model_path)
-        processor = AutoProcessor.from_pretrained(str(model_path), trust_remote_code=True)
+        processor = AutoProcessor.from_pretrained(
+            str(model_path), trust_remote_code=True
+        )
         hf_model = AutoModelForImageTextToText.from_pretrained(
             str(model_path),
             torch_dtype="auto",

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+from __future__ import annotations
+
 """
 LoRA Fine-tuning Script for Kobudo/Karate Item Recognition
 Using PEFT with LLaVA-OneVision models
@@ -43,13 +45,6 @@ from pathlib import Path
 from dataclasses import dataclass
 from typing import List, Dict, Any, Optional
 import logging
-
-import torch
-from PIL import Image
-from torch.utils.data import Dataset
-import pillow_heif
-
-pillow_heif.register_heif_opener()
 
 # Reduce CUDA memory fragmentation — recommended when hitting OOM on 12 GB cards.
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
@@ -203,7 +198,7 @@ def auto_generate_caption(
     return user_question, fallback_answer
 
 
-class KobudoDataset(Dataset):
+class KobudoDataset:
     """Dataset for kobudo/karate items from folder-based images"""
 
     def __init__(
@@ -258,6 +253,8 @@ class KobudoDataset(Dataset):
         return len(self.image_files)
 
     def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
+        from PIL import Image
+
         image_path = self.image_files[idx]
 
         try:
@@ -331,6 +328,7 @@ def load_model_and_processor(config: TrainingConfig):
     from transformers import AutoProcessor, LlavaOnevisionForConditionalGeneration
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
     from transformers import BitsAndBytesConfig
+    import torch
 
     # GGUF files are an inference-only format used by llama.cpp and cannot be
     # loaded by HuggingFace transformers for training or fine-tuning.
@@ -416,6 +414,8 @@ class _VisionDataCollator:
         self.pad_token_id = pad_token_id
 
     def __call__(self, features: list[dict]) -> dict[str, torch.Tensor]:
+        import torch
+
         batch: dict[str, torch.Tensor] = {}
         for key in features[0]:
             vals = [f[key] for f in features]

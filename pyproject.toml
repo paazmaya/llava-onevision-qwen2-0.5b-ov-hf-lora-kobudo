@@ -25,7 +25,25 @@ Homepage = "https://github.com/paazmaya/llava-onevision-qwen2-0.5b-ov-hf-lora-ko
 Repository = "https://github.com/paazmaya/llava-onevision-qwen2-0.5b-ov-hf-lora-kobudo"
 
 [dependency-groups]
-dev = ["ruff==0.15.11"]
+dev = ["pytest==9.2.0", "pytest-cov==7.1.0", "ruff==0.15.11"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = [
+  "--cov=compare_quant_inference",
+  "--cov=infer_kobudo",
+  "--cov=pre_describe_images",
+  "--cov=pre_describe_images_minicpm",
+  "--cov=train_kobudo_lora",
+  "--cov-report=term-missing",
+  "--cov-report=xml",
+  "--cov-fail-under=99",
+]
+
+[tool.coverage.report]
+fail_under = 99
+show_missing = true
 
 [[tool.uv.index]]
 name = "pytorch-cu130"
